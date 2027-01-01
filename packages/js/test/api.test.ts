@@ -45,5 +45,13 @@ describe("match", () => {
     expect(match("Ar Rahad", { level: 2 }).method).toBe("ambiguous");
     expect(match("Ar Rahad", { stateHint: "Gedaref", level: 2 }).pcode).toBe("SD12084");
   });
+  it("does not match a state's name to a locality", () => {
+    for (const name of ["South Darfur", "West Darfur", "Blue Nile", "West Kordofan", "White Nile", "جنوب دارفور"]) {
+      expect(match(name, { level: 2 }).pcode).toBeNull();
+    }
+    expect(match("Kassala", { level: 2 }).pcode).toBe("SD11053");
+    expect(match("Nowhere (South Darfur)", { level: 2 }).pcode).toBeNull();
+  });
+
   it("returns no match for non-places", () => expect(match("Total", { level: 2 }).pcode).toBeNull());
 });
