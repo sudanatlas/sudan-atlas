@@ -1,4 +1,4 @@
-<img src="docs/logo.svg" width="96" alt="Sudan Atlas logo: Sudan drawn in dots, with Khartoum in green" align="right">
+<img src="docs/logo.svg" width="96" alt="Sudan Atlas logo: Sudan drawn in dots" align="right">
 
 # Sudan Atlas toolkit
 
