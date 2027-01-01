@@ -189,6 +189,15 @@ export class Matcher {
     return inputs;
   }
 
+  /**
+   * True when keys are a known name of a state and of no allowed locality ("South Darfur").
+   * Such a name must not be fuzzy-matched to a locality whose name contains the state's ("As Salam - SD").
+   */
+  private namesOnlyAState(keys: string[], allowed: Set<string>): boolean {
+    const named = keys.flatMap((key) => [...(this.index.get(key)?.keys() ?? [])]);
+    return !named.some((p) => allowed.has(p)) && named.some((p) => this.places.get(p)!.level === 1);
+  }
+
   /** Best [score, method] per P-code for name, within the allowed level and state. */
   candidates(name: string, level: number | null = null, state: string | null = null): Map<string, [number, Method]> {
     const allowed = this.allowed(level, state);
@@ -199,18 +208,20 @@ export class Matcher {
       const current = best.get(pcode);
       if (!current || score > current[0]) best.set(pcode, [score, method]);
     };
-    const keys: [string, number][] = [];
     for (const [text, weight] of this.inputs(name)) {
-      for (const key of this.normaliser.keys(text)) if (key) keys.push([key, weight]);
-    }
-    for (const [key, weight] of keys) {
-      for (const [pcode, method] of this.index.get(key) ?? []) {
-        offer(pcode, (method === "exact" ? EXACT_SCORE : VARIANT_SCORE) * weight, method);
+      const keys = this.normaliser.keys(text).filter(Boolean);
+      for (const key of keys) {
+        for (const [pcode, method] of this.index.get(key) ?? []) {
+          offer(pcode, (method === "exact" ? EXACT_SCORE : VARIANT_SCORE) * weight, method);
+        }
       }
-      for (const choice of this.choices(this.normaliser.script(key), allowed)) {
-        if (choice === key) continue;
-        const score = this.scorer(key, choice);
-        for (const pcode of this.index.get(choice)!.keys()) offer(pcode, (score / 100) * weight, "fuzzy");
+      if (level === 2 && this.namesOnlyAState(keys, allowed!)) continue;
+      for (const key of keys) {
+        for (const choice of this.choices(this.normaliser.script(key), allowed)) {
+          if (choice === key) continue;
+          const score = this.scorer(key, choice);
+          for (const pcode of this.index.get(choice)!.keys()) offer(pcode, (score / 100) * weight, "fuzzy");
+        }
       }
     }
     return best;

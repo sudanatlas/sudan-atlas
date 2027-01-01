@@ -57,3 +57,17 @@ def test_state_hint_restricts_candidates(matcher):
 
 def test_unknown_state_hint_is_ignored(matcher):
     assert matcher.match("Kutum", state_hint="Atlantis", level=2)["pcode"] == "SD02128"
+
+
+@pytest.mark.parametrize("name", [
+    "South Darfur", "West Darfur", "Blue Nile", "West Kordofan", "White Nile", "Blue Nile State",
+    "جنوب دارفور", "ولاية النيل الأزرق",
+])
+def test_state_names_are_not_matched_to_localities(matcher, name):
+    assert matcher.match(name, level=2)["pcode"] is None
+    assert matcher.match(name, level=1)["method"] == "exact"
+
+
+def test_state_in_brackets_does_not_outweigh_the_locality(matcher):
+    assert matcher.match("Kebkabya (North Darfur)", level=2)["name_en"] == matcher.match("Kebkabya", level=2)["name_en"]
+    assert matcher.match("Nowhere (South Darfur)", level=2)["pcode"] is None

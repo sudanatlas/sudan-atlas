@@ -143,6 +143,14 @@ class Matcher:
                 inputs.append((part, PART_PENALTY))
         return inputs
 
+    def _names_only_a_state(self, keys: list[str], allowed: frozenset) -> bool:
+        """True when keys are a known name of a state and of no allowed locality ("South Darfur").
+
+        Such a name must not be fuzzy-matched to a locality whose name contains the state's ("As Salam - SD").
+        """
+        named = {pcode for key in keys for pcode in self._index.get(key, {})}
+        return not named & allowed and any(self.gazetteer.places[p]["level"] == 1 for p in named)
+
     def candidates(self, name: str, level: int | None = None, state: str | None = None) -> dict[str, tuple[float, str]]:
         """Best (score, method) per P-code for name, within the allowed level and state."""
         allowed = self._allowed(level, state)
@@ -155,16 +163,20 @@ class Matcher:
             if pcode not in best or score > best[pcode][0]:
                 best[pcode] = (score, method)
 
-        keys = [(key, weight) for text, weight in self._inputs(name) for key in self.normaliser.keys(text) if key]
-        for key, weight in keys:
-            for pcode, method in self._index.get(key, {}).items():
-                offer(pcode, (EXACT_SCORE if method == "exact" else VARIANT_SCORE) * weight, method)
-            for choice in self._fuzzy_choices(self.normaliser.script(key), allowed):
-                if choice == key:
-                    continue
-                score = self.scorer(key, choice)
-                for pcode in self._index[choice]:
-                    offer(pcode, score / 100 * weight, "fuzzy")
+        for text, weight in self._inputs(name):
+            keys = [key for key in self.normaliser.keys(text) if key]
+            for key in keys:
+                for pcode, method in self._index.get(key, {}).items():
+                    offer(pcode, (EXACT_SCORE if method == "exact" else VARIANT_SCORE) * weight, method)
+            if level == 2 and self._names_only_a_state(keys, allowed):
+                continue
+            for key in keys:
+                for choice in self._fuzzy_choices(self.normaliser.script(key), allowed):
+                    if choice == key:
+                        continue
+                    score = self.scorer(key, choice)
+                    for pcode in self._index[choice]:
+                        offer(pcode, score / 100 * weight, "fuzzy")
         return best
 
     def rank(self, name: str, state_hint: str | None = None, level: int | None = None) -> list[tuple[str, float, str]]:

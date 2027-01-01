@@ -17,7 +17,7 @@ The test set is `data/tests/match_cases.csv`; `data/tests/normalisation_cases.cs
 1. **Normalise** the name with `normalisation.json`: Arabic letters unified and *al-* removed; Latin text lower-cased, accents and articles removed, common transliteration pairs unified. Generic words (*state*, *locality*, *ولاية*, *محلية*) are dropped and direction words translated (*north* → *shamal*).
 2. **Exact match** on an official name's key: score 1.0, method `exact`.
 3. **Variants table**: score 0.98, method `variant`.
-4. **Fuzzy match**: the best of spelling, word-order, spacing, consonant-skeleton and partial-name similarity; method `fuzzy`.
+4. **Fuzzy match**: the best of spelling, word-order, spacing, consonant-skeleton and partial-name similarity; method `fuzzy`. When only localities are wanted and the name is a state's (*South Darfur*), this step is skipped, so the state is never turned into one of its localities.
 5. A **state hint** limits the search to that state and its localities; a **level** limits it to states (1) or localities (2).
 6. **Never guess silently.** The best candidate is returned only when it scores at least the threshold *and* beats the runner-up by the margin. Otherwise the result has no `pcode`, `method` is `ambiguous` or `none`, and the best three candidates are listed as `alternatives`.
 
